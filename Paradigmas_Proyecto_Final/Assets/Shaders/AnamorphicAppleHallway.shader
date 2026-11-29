@@ -40,7 +40,8 @@ Shader "Custom/AnamorphicAppleHallway"
                 // Only these two connected spaces receive this separate material.
                 float3 eye=_WorldSpaceCameraPos;
                 bool room=eye.x>=-28.2 && eye.x<=-15.8 && eye.z>=5.8 && eye.z<=16.2;
-                bool hall=eye.x>=-36.2 && eye.x<=-27.8 && eye.z>=6.3 && eye.z<=9.3;
+                // Stop at the midpoint of the corridor from x=-28 to x=-36.
+                bool hall=eye.x>=-32.0 && eye.x<=-27.8 && eye.z>=6.3 && eye.z<=9.3;
                 if((!room && !hall) || eye.y<5.8 || eye.y>15.8) discard;
                 float3 ray=input.world-_ViewOrigin.xyz;
                 if(abs(ray.x)<.00001) discard;

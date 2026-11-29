@@ -20,6 +20,24 @@ public class ObjectInteraction : MonoBehaviour
     private Collider heldCollider;
     private Transform heldObject;
 
+    public bool IsHoldingObject => heldObject != null;
+    public bool CanGrabObject => TryGetGrabbable(out _, out _);
+
+    private bool TryGetGrabbable(out Rigidbody body, out Collider collider)
+    {
+        body = null;
+        collider = null;
+        if (playerCamera == null || !isActiveAndEnabled) return false;
+        Ray ray = new Ray(playerCamera.transform.position, playerCamera.transform.forward);
+        if (!Physics.Raycast(ray, out RaycastHit hit, grabDistance, ~0, QueryTriggerInteraction.Ignore)) return false;
+        if ((interactableLayer.value & (1 << hit.collider.gameObject.layer)) == 0) return false;
+        Rigidbody rb = hit.collider.attachedRigidbody;
+        if (rb == null || !ObjectPassageFilter.CanReach(playerCamera.transform.position, rb)) return false;
+        body = rb;
+        collider = hit.collider;
+        return true;
+    }
+
     private Vector3 originalScale;
     private float initialDistance;
     private float originalRadius;
@@ -35,7 +53,12 @@ public class ObjectInteraction : MonoBehaviour
         if (Mouse.current.leftButton.wasPressedThisFrame)
         {
             if (heldObject == null)
+            {
+                if (MainDoorKeyExit.TryUseFromView(playerCamera)) return;
+                var inventory = GetComponent<PlayerKeyInventory>();
+                if (inventory != null && inventory.TryPickUpKey()) return;
                 GrabObject();
+            }
             else
                 DropObject();
         }
@@ -49,19 +72,10 @@ public class ObjectInteraction : MonoBehaviour
 
     private void GrabObject()
     {
-        Ray ray = new Ray(playerCamera.transform.position, playerCamera.transform.forward);
-
-        if (!Physics.Raycast(ray, out RaycastHit hit, grabDistance, interactableLayer))
-            return;
-
-        Rigidbody rb = hit.collider.attachedRigidbody;
-
-        if (rb == null)
-            return;
-
+        if (!TryGetGrabbable(out Rigidbody rb, out Collider targetCollider)) return;
         heldRigidbody = rb;
         heldObject = rb.transform;
-        heldCollider = hit.collider;
+        heldCollider = targetCollider;
 
         originalScale = heldObject.localScale;
 
@@ -110,6 +124,11 @@ public class ObjectInteraction : MonoBehaviour
     {
         if (target != null && heldObject == target.transform)
             DropObject();
+    }
+
+    public void ReleaseHeldObject()
+    {
+        if (heldObject != null) DropObject();
     }
 
     private void DropObject()

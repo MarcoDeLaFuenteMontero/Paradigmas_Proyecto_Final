@@ -113,4 +113,9 @@ public class PlayerMovement : MonoBehaviour
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
     }
+
+    public void SynchronizeCameraPitch()
+    {
+        cameraPitch = Mathf.Clamp(Mathf.DeltaAngle(0, playerCamera.localEulerAngles.x), -85f, 85f);
+    }
 }
